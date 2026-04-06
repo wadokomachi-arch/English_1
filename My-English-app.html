@@ -1,0 +1,745 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>My English app</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+body { font-family: -apple-system, BlinkMacSystemFont, 'Helvetica Neue', sans-serif; background: #f5f5f3; color: #1a1a1a; font-size: 16px; }
+#app { max-width: 480px; margin: 0 auto; padding: 0 1rem 5rem; min-height: 100vh; }
+.header { padding: 1.2rem 0 0.8rem; border-bottom: 0.5px solid #ddd; margin-bottom: 1rem; display: flex; justify-content: space-between; align-items: flex-end; }
+.header h1 { font-size: 20px; font-weight: 500; letter-spacing: -0.3px; }
+.header p { font-size: 13px; color: #888; }
+.bottom-tabs { position: fixed; bottom: 0; left: 0; right: 0; background: #fff; border-top: 0.5px solid #ddd; display: flex; z-index: 100; }
+.bottom-tab { flex: 1; padding: 8px 0 10px; font-size: 10px; background: none; border: none; cursor: pointer; color: #aaa; display: flex; flex-direction: column; align-items: center; gap: 2px; transition: color 0.15s; }
+.bottom-tab .icon { font-size: 18px; line-height: 1; }
+.bottom-tab.active { color: #1D9E75; }
+.search-row { display: flex; gap: 8px; margin-bottom: 8px; }
+.search-row input { flex: 1; font-size: 15px; padding: 10px 12px; border: 0.5px solid #ddd; border-radius: 10px; background: #fff; color: #1a1a1a; }
+.search-row input:focus { outline: none; border-color: #1D9E75; }
+.filter-row { display: flex; gap: 6px; margin-bottom: 10px; flex-wrap: wrap; }
+.filter-row select { font-size: 13px; padding: 6px 8px; border: 0.5px solid #ddd; border-radius: 8px; background: #fff; color: #555; cursor: pointer; }
+.filter-btn { font-size: 13px; padding: 6px 12px; border: 0.5px solid #ddd; border-radius: 8px; background: #fff; color: #888; cursor: pointer; white-space: nowrap; }
+.filter-btn.on { background: #E1F5EE; color: #0F6E56; border-color: #1D9E75; }
+.stats { font-size: 12px; color: #aaa; margin-bottom: 8px; }
+.word-list { display: flex; flex-direction: column; gap: 8px; padding-bottom: 1rem; }
+.word-card { background: #fff; border: 0.5px solid #e8e8e8; border-radius: 14px; padding: 14px 16px; cursor: pointer; transition: border-color 0.15s; }
+.word-card.expanded { border-color: #1D9E75; }
+.word-card.check1 { border-left: 3px solid #EF9F27; }
+.word-card.check2 { border-left: 3px solid #1D9E75; opacity: 0.65; }
+.card-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+.card-main { flex: 1; min-width: 0; }
+.word { font-size: 18px; font-weight: 500; letter-spacing: -0.2px; }
+.phonetic { font-size: 13px; color: #888; margin-top: 2px; font-style: italic; }
+.card-meta { display: flex; flex-direction: column; align-items: flex-end; gap: 5px; flex-shrink: 0; }
+.pos-badge { font-size: 11px; padding: 2px 8px; border-radius: 20px; background: #E1F5EE; color: #0F6E56; }
+.review-badge { font-size: 11px; padding: 2px 8px; border-radius: 20px; white-space: nowrap; }
+.review-badge.overdue { background: #FCEBEB; color: #A32D2D; }
+.review-badge.today { background: #FAEEDA; color: #854F0B; }
+.review-badge.upcoming { background: #f5f5f3; color: #888; }
+.checks { display: flex; gap: 12px; margin-top: 10px; }
+.check-item { display: flex; align-items: center; gap: 5px; font-size: 13px; color: #666; cursor: pointer; user-select: none; }
+.check-item input[type=checkbox] { width: 18px; height: 18px; cursor: pointer; accent-color: #1D9E75; }
+.detail { margin-top: 12px; padding-top: 12px; border-top: 0.5px solid #eee; display: none; }
+.word-card.expanded .detail { display: block; }
+.detail-label { font-size: 11px; color: #bbb; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 4px; margin-top: 10px; }
+.detail-label:first-child { margin-top: 0; }
+.detail-text { font-size: 14px; color: #1a1a1a; line-height: 1.8; white-space: pre-wrap; }
+.detail-text.muted { color: #666; }
+.note-text { font-size: 13px; color: #666; background: #f5f5f3; border-radius: 8px; padding: 8px 10px; line-height: 1.6; white-space: pre-wrap; }
+.tts-row { display: flex; gap: 6px; margin-top: 10px; align-items: center; flex-wrap: wrap; }
+.tts-btn { font-size: 12px; padding: 5px 12px; border: 0.5px solid #ddd; border-radius: 8px; background: #fff; cursor: pointer; color: #666; display: flex; align-items: center; gap: 4px; }
+.tts-btn.playing { background: #E1F5EE; color: #0F6E56; border-color: #1D9E75; }
+.tts-speed { font-size: 12px; color: #888; display: flex; align-items: center; gap: 5px; margin-left: auto; }
+.tts-speed input { width: 70px; }
+.review-date-row { display: flex; align-items: center; gap: 8px; margin-top: 10px; }
+.review-date-row label { font-size: 13px; color: #888; white-space: nowrap; }
+.review-date-row input[type=date] { font-size: 13px; padding: 5px 8px; border: 0.5px solid #ddd; border-radius: 8px; background: #fff; color: #1a1a1a; flex: 1; }
+.review-date-row input[type=date]:focus { outline: none; border-color: #1D9E75; }
+.card-actions { display: flex; gap: 6px; margin-top: 12px; justify-content: flex-end; }
+.btn-small { font-size: 13px; padding: 6px 14px; border: 0.5px solid #ddd; border-radius: 8px; background: #fff; cursor: pointer; color: #666; }
+.form-wrap { padding-top: 0.5rem; }
+.form-section { background: #fff; border: 0.5px solid #e8e8e8; border-radius: 14px; padding: 16px; }
+.form-row { margin-bottom: 14px; }
+.form-label { font-size: 12px; color: #888; margin-bottom: 6px; display: block; }
+.form-input { width: 100%; font-size: 15px; padding: 10px 12px; border: 0.5px solid #ddd; border-radius: 10px; background: #fff; color: #1a1a1a; }
+.form-input:focus { outline: none; border-color: #1D9E75; }
+textarea.form-input { resize: vertical; min-height: 80px; line-height: 1.6; }
+.form-row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px; }
+.submit-btn { width: 100%; padding: 13px; background: #1D9E75; color: white; border: none; border-radius: 10px; font-size: 15px; font-weight: 500; cursor: pointer; margin-top: 4px; }
+.submit-btn:active { background: #0F6E56; }
+.success-msg { background: #E1F5EE; color: #0F6E56; font-size: 13px; padding: 10px 14px; border-radius: 8px; margin-top: 10px; display: none; }
+.gas-section { margin-top: 1.5rem; padding-top: 1.5rem; border-top: 0.5px solid #eee; }
+.section-title { font-size: 14px; font-weight: 500; margin-bottom: 6px; }
+.section-desc { font-size: 13px; color: #888; line-height: 1.6; margin-bottom: 10px; }
+.gas-input-row { display: flex; gap: 8px; }
+.gas-input-row input { flex: 1; font-size: 13px; padding: 9px 10px; border: 0.5px solid #ddd; border-radius: 8px; background: #fff; color: #1a1a1a; }
+.gas-input-row input:focus { outline: none; border-color: #1D9E75; }
+.gas-btn { font-size: 13px; padding: 9px 14px; background: #f5f5f3; border: 0.5px solid #ddd; border-radius: 8px; cursor: pointer; white-space: nowrap; }
+.gas-status { font-size: 12px; margin-top: 8px; color: #888; }
+.gas-status.ok { color: #0F6E56; }
+.settings-section { background: #fff; border: 0.5px solid #e8e8e8; border-radius: 14px; padding: 16px; margin-top: 0.5rem; }
+.settings-btn { width: 100%; padding: 12px; font-size: 14px; border: 0.5px solid #ddd; border-radius: 10px; background: #fff; cursor: pointer; color: #1a1a1a; text-align: left; margin-bottom: 8px; display: block; }
+.settings-btn.danger { color: #A32D2D; border-color: #f0c0c0; }
+.divider { border: none; border-top: 0.5px solid #eee; margin: 14px 0; }
+.empty { text-align: center; padding: 4rem 1rem; color: #aaa; font-size: 14px; }
+.hint { font-size: 12px; color: #aaa; margin-top: 5px; line-height: 1.5; }
+
+/* フラッシュカード */
+.fc-wrap { padding-top: 0.5rem; }
+.fc-filter-row { display: flex; gap: 6px; margin-bottom: 12px; flex-wrap: wrap; }
+.fc-filter-row select { font-size: 13px; padding: 6px 8px; border: 0.5px solid #ddd; border-radius: 8px; background: #fff; color: #555; cursor: pointer; }
+.fc-start-btn { width: 100%; padding: 13px; background: #1D9E75; color: white; border: none; border-radius: 10px; font-size: 15px; font-weight: 500; cursor: pointer; margin-bottom: 12px; }
+.fc-card { background: #fff; border: 0.5px solid #e8e8e8; border-radius: 16px; padding: 2rem 1.5rem; text-align: center; min-height: 220px; display: flex; flex-direction: column; justify-content: center; align-items: center; cursor: pointer; }
+.fc-word { font-size: 28px; font-weight: 500; letter-spacing: -0.5px; color: #1a1a1a; }
+.fc-phonetic { font-size: 15px; color: #888; margin-top: 6px; font-style: italic; }
+.fc-tap-hint { font-size: 13px; color: #bbb; margin-top: 1.5rem; }
+.fc-meaning { font-size: 16px; color: #1a1a1a; line-height: 1.8; white-space: pre-wrap; margin-top: 1rem; text-align: left; width: 100%; }
+.fc-example { font-size: 13px; color: #555; line-height: 1.6; margin-top: 10px; text-align: left; width: 100%; }
+.fc-example-ja { font-size: 12px; color: #888; margin-top: 4px; text-align: left; width: 100%; }
+.fc-actions { display: flex; gap: 10px; margin-top: 14px; }
+.fc-actions button { flex: 1; padding: 12px; border: 0.5px solid #ddd; border-radius: 10px; font-size: 14px; cursor: pointer; background: #fff; }
+.fc-actions .fc-again { color: #A32D2D; border-color: #f0c0c0; }
+.fc-actions .fc-ok { color: #0F6E56; border-color: #1D9E75; background: #E1F5EE; }
+.fc-progress { font-size: 13px; color: #888; text-align: center; margin-bottom: 10px; }
+.fc-tts-row { display: flex; gap: 8px; justify-content: center; margin-top: 12px; }
+.fc-tts-btn { font-size: 12px; padding: 6px 14px; border: 0.5px solid #ddd; border-radius: 8px; background: #fff; cursor: pointer; color: #666; }
+.fc-tts-btn.playing { background: #E1F5EE; color: #0F6E56; border-color: #1D9E75; }
+.fc-empty { text-align: center; padding: 3rem 1rem; color: #aaa; font-size: 14px; }
+.fc-done { text-align: center; padding: 2rem 1rem; }
+.fc-done p { font-size: 16px; color: #1a1a1a; margin-bottom: 1rem; }
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="header">
+    <h1>My English app</h1>
+    <p id="hdr-sub">0 words</p>
+  </div>
+
+  <!-- 単語一覧 -->
+  <div id="tab-list">
+    <div class="search-row">
+      <input id="search" placeholder="単語・意味で検索..." oninput="render()" />
+    </div>
+    <div class="filter-row">
+      <select id="filter-pos" onchange="render()">
+        <option value="">すべての品詞</option>
+        <option>名詞</option><option>動詞</option><option>形容詞</option><option>副詞</option><option>複数</option><option>その他</option>
+      </select>
+      <select id="filter-level" onchange="render()">
+        <option value="">すべてのレベル</option>
+        <option>基本</option><option>中級</option><option>上級</option>
+      </select>
+      <select id="filter-check" onchange="render()">
+        <option value="">すべて</option>
+        <option value="0">未学習</option>
+        <option value="1">なんとなく覚えた</option>
+        <option value="2">完全に覚えた</option>
+      </select>
+      <select id="sort" onchange="render()">
+        <option value="date-desc">新しい順</option>
+        <option value="date-asc">古い順</option>
+        <option value="alpha-asc">A → Z</option>
+        <option value="alpha-desc">Z → A</option>
+        <option value="review-asc">復習日が近い順</option>
+      </select>
+      <button class="filter-btn" id="btn-review" onclick="toggleReviewFilter()">今日の復習</button>
+    </div>
+    <div class="stats" id="stats-text"></div>
+    <div class="word-list" id="word-list"></div>
+  </div>
+
+  <!-- フラッシュカード -->
+  <div id="tab-flash" style="display:none;">
+    <div class="fc-wrap">
+      <div id="fc-setup">
+        <div class="fc-filter-row">
+          <select id="fc-filter-check">
+            <option value="">すべて</option>
+            <option value="0">未学習のみ</option>
+            <option value="1">なんとなく覚えたのみ</option>
+          </select>
+          <select id="fc-filter-level">
+            <option value="">すべてのレベル</option>
+            <option>基本</option><option>中級</option><option>上級</option>
+          </select>
+          <button class="filter-btn" id="fc-btn-review" onclick="toggleFcReview()">今日の復習</button>
+        </div>
+        <div class="fc-tts-row" style="justify-content:flex-start;margin:0 0 12px;">
+          <span style="font-size:13px;color:#888;">読み上げ速度</span>
+          <input type="range" min="0.5" max="1.5" step="0.1" value="0.9" id="fc-speed" style="width:80px;" oninput="document.getElementById('fc-sv').textContent=this.value+'x'" />
+          <span style="font-size:13px;color:#1a1a1a;" id="fc-sv">0.9x</span>
+        </div>
+        <button class="fc-start-btn" onclick="startFlash()">学習スタート</button>
+      </div>
+      <div id="fc-session" style="display:none;">
+        <div class="fc-progress" id="fc-progress"></div>
+        <div class="fc-card" id="fc-card" onclick="revealCard()">
+          <div class="fc-word" id="fc-word"></div>
+          <div class="fc-phonetic" id="fc-phonetic"></div>
+          <div class="fc-tap-hint" id="fc-hint">タップして意味を確認</div>
+          <div class="fc-meaning" id="fc-meaning" style="display:none;"></div>
+          <div class="fc-example" id="fc-example" style="display:none;"></div>
+          <div class="fc-example-ja" id="fc-example-ja" style="display:none;"></div>
+        </div>
+        <div class="fc-tts-row" style="margin-top:10px;">
+          <button class="fc-tts-btn" id="fc-btn-word" onclick="event.stopPropagation();fcSpeak('word')">単語を聞く</button>
+          <button class="fc-tts-btn" id="fc-btn-ex" onclick="event.stopPropagation();fcSpeak('example')">例文を聞く</button>
+        </div>
+        <div class="fc-actions" id="fc-actions" style="display:none;">
+          <button class="fc-again" onclick="fcAnswer(false)">もう一度</button>
+          <button class="fc-ok" onclick="fcAnswer(true)">覚えた</button>
+        </div>
+        <div style="text-align:center;margin-top:14px;">
+          <button class="btn-small" onclick="endFlash()">終了</button>
+        </div>
+      </div>
+      <div id="fc-done" class="fc-done" style="display:none;">
+        <p id="fc-done-msg"></p>
+        <button class="fc-start-btn" onclick="restartFlash()">もう一度</button>
+        <button class="btn-small" style="margin-top:8px;width:100%;padding:12px;" onclick="endFlash()">一覧に戻る</button>
+      </div>
+      <div class="fc-empty" id="fc-empty" style="display:none;">対象の単語がありません</div>
+    </div>
+  </div>
+
+  <!-- 追加 -->
+  <div id="tab-add" style="display:none;">
+    <div class="form-wrap">
+      <div class="form-section">
+        <div class="form-row">
+          <label class="form-label">単語 *</label>
+          <input class="form-input" id="f-word" placeholder="例: run" />
+        </div>
+        <div class="form-row">
+          <label class="form-label">発音記号</label>
+          <input class="form-input" id="f-phonetic" placeholder="例: /rʌn/" />
+        </div>
+        <div class="form-row-2">
+          <div>
+            <label class="form-label">品詞</label>
+            <select class="form-input" id="f-pos">
+              <option>形容詞</option><option>名詞</option><option>動詞</option><option>副詞</option><option>複数</option><option>その他</option>
+            </select>
+          </div>
+          <div>
+            <label class="form-label">レベル</label>
+            <select class="form-input" id="f-level">
+              <option>基本</option><option>中級</option><option>上級</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-row">
+          <label class="form-label">意味 *</label>
+          <textarea class="form-input" id="f-meaning" placeholder="例: 【動】走る、駆ける&#10;【名】走り、ランニング"></textarea>
+          <div class="hint">複数の品詞がある場合は【動】【名】などで区切ると見やすいです</div>
+        </div>
+        <div class="form-row">
+          <label class="form-label">例文</label>
+          <textarea class="form-input" id="f-example" placeholder="例: She runs every morning."></textarea>
+        </div>
+        <div class="form-row">
+          <label class="form-label">例文の訳</label>
+          <textarea class="form-input" id="f-example-ja" placeholder="例: 彼女は毎朝走る。"></textarea>
+        </div>
+        <div class="form-row">
+          <label class="form-label">注意事項・メモ</label>
+          <textarea class="form-input" id="f-note" placeholder="例: 類義語: sprint, jog"></textarea>
+        </div>
+        <div class="form-row">
+          <label class="form-label">次回復習日</label>
+          <input class="form-input" type="date" id="f-review" />
+        </div>
+        <button class="submit-btn" onclick="addWord()" id="submit-btn">登録する</button>
+        <div class="success-msg" id="success-msg">登録しました！</div>
+      </div>
+      <div class="gas-section">
+        <div class="section-title">Google スプレッドシート連携</div>
+        <div class="section-desc">GAS の Web App URL を設定すると自動でスプレッドシートに保存されます。</div>
+        <div class="gas-input-row">
+          <input id="gas-url" placeholder="https://script.google.com/macros/s/..." />
+          <button class="gas-btn" onclick="saveGasUrl()">保存</button>
+        </div>
+        <div class="gas-status" id="gas-status"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 設定 -->
+  <div id="tab-settings" style="display:none;">
+    <div class="settings-section">
+      <div class="section-title" style="margin-bottom:12px;">データ管理</div>
+      <button class="settings-btn" id="sync-btn" onclick="syncFromGas()">スプレッドシートと同期</button>
+      <button class="settings-btn" onclick="exportCSV()">CSVでエクスポート</button>
+      <button class="settings-btn" onclick="document.getElementById('import-csv').click()">CSVをインポート</button>
+      <input type="file" id="import-csv" accept=".csv" style="display:none;" onchange="importCSV(event)" />
+      <hr class="divider">
+      <div class="section-title" style="margin-bottom:6px;">GAS URL 再設定</div>
+      <div class="gas-input-row">
+        <input id="gas-url2" placeholder="Web App URL" />
+        <button class="gas-btn" onclick="saveGasUrl2()">保存</button>
+      </div>
+      <div class="gas-status" id="gas-status2"></div>
+      <hr class="divider">
+      <button class="settings-btn danger" onclick="clearAll()">すべての単語を削除</button>
+    </div>
+  </div>
+</div>
+
+<div class="bottom-tabs">
+  <button class="bottom-tab active" onclick="switchTab('list')" id="btab-list">
+    <span class="icon">📚</span>一覧
+  </button>
+  <button class="bottom-tab" onclick="switchTab('flash')" id="btab-flash">
+    <span class="icon">🃏</span>カード
+  </button>
+  <button class="bottom-tab" onclick="switchTab('add')" id="btab-add">
+    <span class="icon">＋</span>追加
+  </button>
+  <button class="bottom-tab" onclick="switchTab('settings')" id="btab-settings">
+    <span class="icon">⚙</span>設定
+  </button>
+</div>
+
+<script>
+let words = JSON.parse(localStorage.getItem('vocab_words') || '[]');
+let gasUrl = localStorage.getItem('vocab_gas_url') || '';
+let reviewOnly = false;
+let expandedId = null;
+let editingId = null;
+
+function save() { localStorage.setItem('vocab_words', JSON.stringify(words)); }
+function todayStr() { return new Date().toISOString().slice(0,10); }
+
+function switchTab(t) {
+  ['list','flash','add','settings'].forEach(x => {
+    document.getElementById('tab-'+x).style.display = x===t?'block':'none';
+    document.getElementById('btab-'+x).classList.toggle('active', x===t);
+  });
+  if(t==='list') render();
+  if(t==='add' && !editingId) {
+    let d = new Date(); d.setDate(d.getDate()+5);
+    document.getElementById('f-review').value = d.toISOString().slice(0,10);
+  }
+  if(t==='settings') { document.getElementById('gas-url2').value=gasUrl; updateGasStatus2(); }
+  if(t!=='flash') stopSpeech();
+}
+
+function toggleReviewFilter() {
+  reviewOnly = !reviewOnly;
+  document.getElementById('btn-review').classList.toggle('on', reviewOnly);
+  render();
+}
+
+function getCheckClass(w) {
+  if((w.check||0)>=2) return 'check2';
+  if((w.check||0)>=1) return 'check1';
+  return '';
+}
+
+function getReviewBadge(w) {
+  if(!w.reviewDate) return '';
+  let today = todayStr();
+  if(w.reviewDate < today) return '<span class="review-badge overdue">復習期限切れ</span>';
+  if(w.reviewDate === today) return '<span class="review-badge today">今日復習</span>';
+  return '<span class="review-badge upcoming">'+w.reviewDate+'</span>';
+}
+
+function getFiltered() {
+  let q = document.getElementById('search').value.toLowerCase();
+  let pos = document.getElementById('filter-pos').value;
+  let level = document.getElementById('filter-level').value;
+  let checkF = document.getElementById('filter-check').value;
+  let sort = document.getElementById('sort').value;
+  let today = todayStr();
+  let list = words.filter(w => {
+    if(reviewOnly && (!w.reviewDate || w.reviewDate > today)) return false;
+    if(pos && w.pos !== pos) return false;
+    if(level && w.level !== level) return false;
+    if(checkF !== '' && String(w.check||0) !== checkF) return false;
+    if(q && !w.word.toLowerCase().includes(q) && !(w.meaning||'').toLowerCase().includes(q)) return false;
+    return true;
+  });
+  if(sort==='alpha-asc') list.sort((a,b)=>a.word.localeCompare(b.word));
+  else if(sort==='alpha-desc') list.sort((a,b)=>b.word.localeCompare(a.word));
+  else if(sort==='date-asc') list.sort((a,b)=>a.id-b.id);
+  else if(sort==='review-asc') list.sort((a,b)=>{
+    if(!a.reviewDate&&!b.reviewDate) return 0;
+    if(!a.reviewDate) return 1;
+    if(!b.reviewDate) return -1;
+    return a.reviewDate.localeCompare(b.reviewDate);
+  });
+  else list.sort((a,b)=>b.id-a.id);
+  return list;
+}
+
+function render() {
+  document.getElementById('hdr-sub').textContent = words.length+' words';
+  let list = getFiltered();
+  let el = document.getElementById('word-list');
+  document.getElementById('stats-text').textContent = list.length+'件表示 / 計'+words.length+'語';
+  if(!list.length) { el.innerHTML='<div class="empty">単語がありません</div>'; return; }
+  el.innerHTML = list.map(w => {
+    let expanded = expandedId===w.id;
+    return '<div class="word-card '+getCheckClass(w)+(expanded?' expanded':'')+'" onclick="toggleCard('+w.id+')">'
+      +'<div class="card-top">'
+        +'<div class="card-main">'
+          +'<div class="word">'+escHtml(w.word)+'</div>'
+          +(w.phonetic?'<div class="phonetic">'+escHtml(w.phonetic)+'</div>':'')
+        +'</div>'
+        +'<div class="card-meta">'
+          +'<span class="pos-badge">'+escHtml(w.pos)+'</span>'
+          +getReviewBadge(w)
+        +'</div>'
+      +'</div>'
+      +'<div class="checks" onclick="event.stopPropagation()">'
+        +'<label class="check-item"><input type="checkbox" '+((w.check||0)>=1?'checked':'')+' onchange="setCheck('+w.id+',1,this.checked)" />なんとなく覚えた</label>'
+        +'<label class="check-item"><input type="checkbox" '+((w.check||0)>=2?'checked':'')+' onchange="setCheck('+w.id+',2,this.checked)" />完全に覚えた</label>'
+      +'</div>'
+      +'<div class="detail">'
+        +'<div class="detail-label">意味</div>'
+        +'<div class="detail-text">'+escHtml(w.meaning)+'</div>'
+        +(w.example?'<div class="detail-label">例文</div><div class="detail-text">'+escHtml(w.example)+'</div>':'')
+        +(w.exampleJa?'<div class="detail-label">例文の訳</div><div class="detail-text muted">'+escHtml(w.exampleJa)+'</div>':'')
+        +(w.note?'<div class="detail-label">注意事項</div><div class="note-text">'+escHtml(w.note)+'</div>':'')
+        +'<div class="tts-row" onclick="event.stopPropagation()">'
+          +'<button class="tts-btn" id="tts-w-'+w.id+'" onclick="listSpeak(\''+escHtml(w.word)+'\',\''+w.id+'\',\'w\')">▶ 単語</button>'
+          +(w.example?'<button class="tts-btn" id="tts-e-'+w.id+'" onclick="listSpeak(\''+escAttr(w.example)+'\',\''+w.id+'\',\'e\')">▶ 例文</button>':'')
+          +'<div class="tts-speed"><input type="range" min="0.5" max="1.5" step="0.1" value="0.9" id="tts-speed-'+w.id+'" style="width:60px;" oninput="document.getElementById(\'tts-sv-'+w.id+'\').textContent=this.value+\'x\'" /><span id="tts-sv-'+w.id+'">0.9x</span></div>'
+        +'</div>'
+        +'<div class="review-date-row" onclick="event.stopPropagation()">'
+          +'<label>次回復習日</label>'
+          +'<input type="date" value="'+(w.reviewDate||'')+'" onchange="setReviewDate('+w.id+',this.value)" />'
+        +'</div>'
+        +'<div style="display:flex;justify-content:space-between;align-items:center;margin-top:12px;" onclick="event.stopPropagation()">'
+          +'<span style="font-size:11px;color:#bbb;">'+escHtml(w.level)+' · '+new Date(w.id).toLocaleDateString('ja-JP')+'</span>'
+          +'<div class="card-actions" style="margin:0;">'
+            +'<button class="btn-small" onclick="editWord('+w.id+')">編集</button>'
+            +'<button class="btn-small" style="color:#A32D2D;" onclick="deleteWord('+w.id+')">削除</button>'
+          +'</div>'
+        +'</div>'
+      +'</div>'
+    +'</div>';
+  }).join('');
+}
+
+function escHtml(str) {
+  return String(str||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+function escAttr(str) {
+  return String(str||'').replace(/'/g,'&#39;').replace(/"/g,'&quot;');
+}
+
+function toggleCard(id) { expandedId=expandedId===id?null:id; stopSpeech(); render(); }
+
+function setCheck(id, level, checked) {
+  let w = words.find(x=>x.id===id); if(!w) return;
+  if(checked) w.check = Math.max(w.check||0, level);
+  else w.check = level===1 ? 0 : Math.min(w.check||0, 1);
+  save(); render();
+}
+
+function setReviewDate(id, val) {
+  let w = words.find(x=>x.id===id);
+  if(w) { w.reviewDate=val; save(); render(); }
+}
+
+function deleteWord(id) {
+  if(confirm('削除しますか？')) { words=words.filter(x=>x.id!==id); save(); render(); }
+}
+
+function editWord(id) {
+  let w = words.find(x=>x.id===id); if(!w) return;
+  switchTab('add');
+  document.getElementById('f-word').value=w.word;
+  document.getElementById('f-phonetic').value=w.phonetic||'';
+  document.getElementById('f-pos').value=w.pos;
+  document.getElementById('f-level').value=w.level;
+  document.getElementById('f-meaning').value=w.meaning;
+  document.getElementById('f-example').value=w.example||'';
+  document.getElementById('f-example-ja').value=w.exampleJa||'';
+  document.getElementById('f-note').value=w.note||'';
+  document.getElementById('f-review').value=w.reviewDate||'';
+  document.getElementById('submit-btn').textContent='更新する';
+  editingId=id;
+}
+
+async function addWord() {
+  let word=document.getElementById('f-word').value.trim();
+  let meaning=document.getElementById('f-meaning').value.trim();
+  if(!word||!meaning) { alert('単語と意味は必須です'); return; }
+  let entry={
+    id: editingId||Date.now(), word, meaning,
+    phonetic: document.getElementById('f-phonetic').value.trim(),
+    pos: document.getElementById('f-pos').value,
+    level: document.getElementById('f-level').value,
+    example: document.getElementById('f-example').value.trim(),
+    exampleJa: document.getElementById('f-example-ja').value.trim(),
+    note: document.getElementById('f-note').value.trim(),
+    reviewDate: document.getElementById('f-review').value,
+    check: 0
+  };
+  if(editingId) {
+    let idx=words.findIndex(x=>x.id===editingId);
+    if(idx>=0) { entry.check=words[idx].check; words[idx]=entry; }
+    editingId=null;
+    document.getElementById('submit-btn').textContent='登録する';
+  } else {
+    words.unshift(entry);
+    syncToGas(entry);
+  }
+  save();
+  ['f-word','f-phonetic','f-meaning','f-example','f-example-ja','f-note'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('f-review').value='';
+  let msg=document.getElementById('success-msg');
+  msg.style.display='block';
+  setTimeout(()=>msg.style.display='none',2500);
+}
+
+async function syncToGas(entry) {
+  if(!gasUrl) return;
+  try {
+    await fetch(gasUrl,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify(entry),mode:'no-cors'});
+  } catch(e) { console.error('GAS error:',e); }
+}
+
+function saveGasUrl() {
+  gasUrl=document.getElementById('gas-url').value.trim();
+  localStorage.setItem('vocab_gas_url',gasUrl);
+  let st=document.getElementById('gas-status');
+  st.textContent=gasUrl?'URLを保存しました':'URLをクリアしました';
+  st.className='gas-status ok';
+}
+function saveGasUrl2() {
+  gasUrl=document.getElementById('gas-url2').value.trim();
+  localStorage.setItem('vocab_gas_url',gasUrl);
+  updateGasStatus2();
+}
+function updateGasStatus2() {
+  let st=document.getElementById('gas-status2');
+  st.textContent=gasUrl?'設定済み: '+gasUrl.substring(0,40)+'...':'未設定';
+  st.className='gas-status'+(gasUrl?' ok':'');
+}
+
+function exportCSV() {
+  let csv='word,phonetic,meaning,pos,level,example,exampleJa,note,reviewDate,check\n';
+  words.forEach(w=>{
+    csv+=[w.word,w.phonetic||'',w.meaning,w.pos,w.level,w.example,w.exampleJa,w.note,w.reviewDate||'',w.check||0]
+      .map(v=>'\"'+String(v||'').replace(/\"/g,'\"\"')+'\"').join(',')+'\n';
+  });
+  let a=document.createElement('a');
+  a.href='data:text/csv;charset=utf-8,\uFEFF'+encodeURIComponent(csv);
+  a.download='vocab_'+new Date().toISOString().slice(0,10)+'.csv';
+  a.click();
+}
+
+function importCSV(e) {
+  let file=e.target.files[0]; if(!file) return;
+  let reader=new FileReader();
+  reader.onload=function(ev){
+    let lines=ev.target.result.split('\n').slice(1); let added=0;
+    lines.forEach(line=>{
+      if(!line.trim()) return;
+      let cols=line.match(/("(?:[^"]|"")*"|[^,]*)/g).map(v=>v.replace(/^"|"$/g,'').replace(/""/g,'"'));
+      if(cols[0]){words.push({id:Date.now()+Math.random(),word:cols[0],phonetic:cols[1]||'',meaning:cols[2]||'',pos:cols[3]||'その他',level:cols[4]||'基本',example:cols[5]||'',exampleJa:cols[6]||'',note:cols[7]||'',reviewDate:cols[8]||'',check:parseInt(cols[9]||'0')});added++;}
+    });
+    save();render();alert(added+'語をインポートしました');
+  };
+  reader.readAsText(file,'UTF-8'); e.target.value='';
+}
+
+function clearAll() {
+  if(confirm('すべての単語を削除しますか？この操作は元に戻せません。')){words=[];save();render();}
+}
+
+if(gasUrl) document.getElementById('gas-url').value=gasUrl;
+
+async function syncFromGas() {
+  if(!gasUrl) { render(); return; }
+  let syncBtn = document.getElementById('sync-btn');
+  if(syncBtn) syncBtn.textContent='同期中...';
+  try {
+    let res = await fetch(gasUrl, {method:'GET'});
+    let data = await res.json();
+    if(data.status==='ok' && data.words && data.words.length > 0) {
+      let localWords = words.map(w => w.word);
+      data.words.forEach(sw => {
+        if(!localWords.includes(sw.word)) { sw.id=Date.now()+Math.random(); words.push(sw); }
+      });
+      save();
+    }
+  } catch(e) { console.error('sync error:', e); }
+  if(syncBtn) syncBtn.textContent='スプレッドシートと同期';
+  render();
+}
+
+/* ---- TTS ---- */
+let currentUtterance = null;
+let currentTtsId = null;
+
+function stopSpeech() {
+  if(window.speechSynthesis) window.speechSynthesis.cancel();
+  if(currentTtsId) {
+    let bw=document.getElementById('tts-w-'+currentTtsId);
+    let be=document.getElementById('tts-e-'+currentTtsId);
+    let fcw=document.getElementById('fc-btn-word');
+    let fce=document.getElementById('fc-btn-ex');
+    if(bw) bw.classList.remove('playing');
+    if(be) be.classList.remove('playing');
+    if(fcw) fcw.classList.remove('playing');
+    if(fce) fce.classList.remove('playing');
+    currentTtsId=null;
+  }
+  currentUtterance=null;
+}
+
+function speak(text, rate, onEnd) {
+  stopSpeech();
+  if(!window.speechSynthesis) return;
+  let u = new SpeechSynthesisUtterance(text);
+  u.lang='en-US'; u.rate=rate||0.9; u.pitch=1.0;
+  u.onend = () => { currentUtterance=null; if(onEnd) onEnd(); };
+  u.onerror = () => { currentUtterance=null; };
+  currentUtterance=u;
+  window.speechSynthesis.speak(u);
+}
+
+function listSpeak(text, wid, type) {
+  let rate = parseFloat(document.getElementById('tts-speed-'+wid).value||0.9);
+  let btnId = type==='w' ? 'tts-w-'+wid : 'tts-e-'+wid;
+  stopSpeech();
+  currentTtsId = wid;
+  document.getElementById(btnId).classList.add('playing');
+  speak(text, rate, ()=>{ let b=document.getElementById(btnId); if(b) b.classList.remove('playing'); currentTtsId=null; });
+}
+
+/* ---- フラッシュカード ---- */
+let fcWords = [];
+let fcIndex = 0;
+let fcRevealed = false;
+let fcReviewOnly = false;
+let fcAgainList = [];
+
+function toggleFcReview() {
+  fcReviewOnly = !fcReviewOnly;
+  document.getElementById('fc-btn-review').classList.toggle('on', fcReviewOnly);
+}
+
+function startFlash() {
+  let checkF = document.getElementById('fc-filter-check').value;
+  let levelF = document.getElementById('fc-filter-level').value;
+  let today = todayStr();
+  let list = words.filter(w => {
+    if(fcReviewOnly && (!w.reviewDate || w.reviewDate > today)) return false;
+    if(checkF !== '' && String(w.check||0) !== checkF) return false;
+    if(levelF && w.level !== levelF) return false;
+    return true;
+  });
+  if(!list.length) {
+    document.getElementById('fc-empty').style.display='block';
+    document.getElementById('fc-setup').style.display='none';
+    return;
+  }
+  fcWords = list.sort(()=>Math.random()-0.5);
+  fcIndex = 0; fcAgainList = [];
+  document.getElementById('fc-setup').style.display='none';
+  document.getElementById('fc-done').style.display='none';
+  document.getElementById('fc-empty').style.display='none';
+  document.getElementById('fc-session').style.display='block';
+  showFcCard();
+}
+
+function showFcCard() {
+  if(fcIndex >= fcWords.length) {
+    if(fcAgainList.length > 0) {
+      fcWords = fcAgainList.sort(()=>Math.random()-0.5);
+      fcIndex = 0; fcAgainList = [];
+      showFcCard(); return;
+    }
+    endFlashDone(); return;
+  }
+  fcRevealed = false;
+  let w = fcWords[fcIndex];
+  document.getElementById('fc-word').textContent = w.word;
+  document.getElementById('fc-phonetic').textContent = w.phonetic||'';
+  document.getElementById('fc-hint').style.display='block';
+  document.getElementById('fc-meaning').style.display='none';
+  document.getElementById('fc-example').style.display='none';
+  document.getElementById('fc-example-ja').style.display='none';
+  document.getElementById('fc-actions').style.display='none';
+  document.getElementById('fc-progress').textContent = (fcIndex+1)+' / '+fcWords.length;
+  stopSpeech();
+}
+
+function revealCard() {
+  if(fcRevealed) return;
+  fcRevealed = true;
+  let w = fcWords[fcIndex];
+  document.getElementById('fc-hint').style.display='none';
+  document.getElementById('fc-meaning').textContent = w.meaning||'';
+  document.getElementById('fc-meaning').style.display='block';
+  if(w.example) {
+    document.getElementById('fc-example').textContent = w.example;
+    document.getElementById('fc-example').style.display='block';
+  }
+  if(w.exampleJa) {
+    document.getElementById('fc-example-ja').textContent = w.exampleJa;
+    document.getElementById('fc-example-ja').style.display='block';
+  }
+  document.getElementById('fc-actions').style.display='flex';
+}
+
+function fcAnswer(ok) {
+  let w = fcWords[fcIndex];
+  if(ok) {
+    if((w.check||0) < 1) { w.check=1; save(); }
+  } else {
+    fcAgainList.push(w);
+  }
+  fcIndex++;
+  showFcCard();
+}
+
+function fcSpeak(type) {
+  let w = fcWords[fcIndex]; if(!w) return;
+  let rate = parseFloat(document.getElementById('fc-speed').value||0.9);
+  let text = type==='word' ? w.word : w.example;
+  if(!text) return;
+  let btnId = type==='word' ? 'fc-btn-word' : 'fc-btn-ex';
+  stopSpeech();
+  document.getElementById(btnId).classList.add('playing');
+  speak(text, rate, ()=>{ let b=document.getElementById(btnId); if(b) b.classList.remove('playing'); });
+}
+
+function endFlashDone() {
+  document.getElementById('fc-session').style.display='none';
+  document.getElementById('fc-done').style.display='block';
+  document.getElementById('fc-done-msg').textContent = '完了！お疲れさまでした 🎉';
+  stopSpeech();
+}
+
+function endFlash() {
+  stopSpeech();
+  document.getElementById('fc-session').style.display='none';
+  document.getElementById('fc-done').style.display='none';
+  document.getElementById('fc-empty').style.display='none';
+  document.getElementById('fc-setup').style.display='block';
+}
+
+function restartFlash() {
+  document.getElementById('fc-done').style.display='none';
+  document.getElementById('fc-setup').style.display='block';
+}
+
+let sample=[
+  {id:1700000001000,word:'run',phonetic:'/rʌn/',meaning:'【動】走る、駆ける\n【名】走り、ランニング',pos:'複数',level:'基本',example:'She runs every morning.',exampleJa:'彼女は毎朝走る。',note:'類義語: sprint, jog',reviewDate:todayStr(),check:1},
+  {id:1700000002000,word:'ephemeral',phonetic:'/ɪˈfem.ər.əl/',meaning:'はかない、つかの間の',pos:'形容詞',level:'上級',example:"The ephemeral beauty of cherry blossoms reminds us of life's fragility.",exampleJa:'桜のはかない美しさは、人生のもろさを思い起こさせる。',note:'類義語: fleeting, transient',reviewDate:'',check:0},
+  {id:1700000003000,word:'persevere',phonetic:'/ˌpɜː.sɪˈvɪər/',meaning:'忍耐強く続ける、やり抜く',pos:'動詞',level:'中級',example:'You must persevere through difficulties to achieve your goals.',exampleJa:'目標を達成するには困難を乗り越えてやり抜く必要がある。',note:'',reviewDate:'',check:2},
+];
+if(!words.length){words=sample;save();}
+syncFromGas();
+</script>
+</body>
+</html>
